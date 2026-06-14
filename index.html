@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Catalog Agent</title>
+  <meta name="author" content="Founder Bilal - nexagaze">
+  <meta name="keywords" content="catalog manager, product scraper, SEO generator, AliExpress scraper, supplier catalog, nexagaze, bilal, AI, open source, behavior tracking">
+  <link rel="icon" href="data:,">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #0f172a; min-height: 100vh; padding: 2rem; }
+    .container { max-width: 960px; margin: 0 auto; }
+    h1 { color: #38bdf8; text-align: center; }
+    .subtitle { color: #64748b; text-align: center; font-size: 0.85rem; margin-bottom: 1.5rem; }
+    .input-row { display: flex; gap: 0.5rem; }
+    .input-row input { flex: 1; padding: 0.75rem 1rem; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #e2e8f0; font-size: 0.9rem; outline: none; }
+    .input-row input:focus { border-color: #38bdf8; }
+    .input-row button { padding: 0.75rem 1.5rem; background: #38bdf8; color: #0f172a; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+    .input-row button:hover { background: #0ea5e9; }
+    .input-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { color: #94a3b8; font-size: 0.82rem; margin-top: 0.5rem; min-height: 1.5rem; }
+    .product-card { background: #1e293b; border-radius: 10px; margin-top: 1rem; overflow: hidden; display: none; }
+    .product-card.show { display: block; }
+    .product-card h3 { color: #e2e8f0; padding: 1rem 1.25rem; background: #0f172a; font-size: 0.95rem; display: flex; gap: 0.5rem; align-items: center; }
+    .product-card h3 .badge { font-size: 0.7rem; background: #334155; color: #94a3b8; padding: 0.2rem 0.5rem; border-radius: 4px; }
+    .product-body { padding: 1.25rem; display: grid; gap: 1rem; }
+    .product-body .field { }
+    .product-body .field label { color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 0.3rem; }
+    .product-body .field .value { color: #e2e8f0; font-size: 0.9rem; }
+    .product-body .field .value.big { font-size: 1.05rem; font-weight: 600; color: #38bdf8; }
+    .product-body .bullets { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .product-body .bullets span { background: #0f172a; color: #94a3b8; padding: 0.3rem 0.7rem; border-radius: 6px; font-size: 0.82rem; }
+    .product-body .images { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .product-body .images img { width: 60px; height: 60px; object-fit: cover; border-radius: 6px; border: 1px solid #334155; }
+    .product-actions { display: flex; gap: 0.5rem; padding: 0 1.25rem 1.25rem; }
+    .product-actions button { padding: 0.6rem 1.2rem; border: none; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn-save { background: #22c55e; color: #0f172a; }
+    .btn-save:hover { background: #16a34a; }
+    .btn-skip { background: #334155; color: #94a3b8; }
+    .btn-skip:hover { background: #475569; }
+    .btn-saved { background: #1e293b; color: #64748b; border: 1px solid #334155 !important; cursor: default !important; }
+
+    .catalog-section { margin-top: 2rem; }
+    .catalog-section h2 { color: #94a3b8; font-size: 1rem; margin-bottom: 0.75rem; }
+    .catalog-table { width: 100%; border-collapse: collapse; }
+    .catalog-table th { text-align: left; color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; padding: 0.5rem 0.75rem; border-bottom: 1px solid #1e293b; }
+    .catalog-table td { color: #e2e8f0; font-size: 0.85rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid #1e293b; }
+    .catalog-table tr:hover td { background: #1e293b; }
+    .catalog-table .del-btn { background: none; border: none; color: #ef4444; cursor: pointer; font-size: 0.82rem; padding: 0.2rem 0.4rem; }
+    .catalog-table .del-btn:hover { color: #dc2626; }
+    .empty { color: #475569; text-align: center; padding: 2rem; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Admin Catalog Agent</h1>
+    <p class="subtitle">Paste an AliExpress / supplier URL — AI scrapes, SEO-optimizes, and saves to your catalog</p>
+
+    <div class="input-row">
+      <input type="url" id="urlInput" placeholder="https://www.aliexpress.com/item/..." />
+      <button id="scrapeBtn">Scrape & Generate</button>
+    </div>
+    <div class="status" id="status">Paste a product URL to start</div>
+
+    <div class="product-card" id="productCard">
+      <h3><span id="originalTitle">Product Title</span> <span class="badge" id="priceBadge">$0</span></h3>
+      <div class="product-body">
+        <div class="images" id="imagesRow"></div>
+        <div class="field">
+          <label>SEO Title</label>
+          <div class="value big" id="seoTitle"></div>
+        </div>
+        <div class="field">
+          <label>SEO Description</label>
+          <div class="value" id="seoDesc"></div>
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <div class="value" id="categoryField"></div>
+        </div>
+        <div class="field">
+          <label>Bullet Points</label>
+          <div class="bullets" id="bulletsRow"></div>
+        </div>
+      </div>
+      <div class="product-actions">
+        <button class="btn-save" id="saveBtn">Save to Catalog</button>
+        <button class="btn-skip" id="skipBtn">Skip</button>
+      </div>
+    </div>
+
+    <div class="catalog-section">
+      <h2 id="catalogTitle">Saved Catalog (0)</h2>
+      <div id="catalogBody">
+        <div class="empty">No products saved yet. Scrape a URL above.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const scrapeBtn = document.getElementById('scrapeBtn');
+    const statusEl = document.getElementById('status');
+    const productCard = document.getElementById('productCard');
+    const originalTitle = document.getElementById('originalTitle');
+    const priceBadge = document.getElementById('priceBadge');
+    const imagesRow = document.getElementById('imagesRow');
+    const seoTitle = document.getElementById('seoTitle');
+    const seoDesc = document.getElementById('seoDesc');
+    const categoryField = document.getElementById('categoryField');
+    const bulletsRow = document.getElementById('bulletsRow');
+    const saveBtn = document.getElementById('saveBtn');
+    const skipBtn = document.getElementById('skipBtn');
+    const catalogTitle = document.getElementById('catalogTitle');
+    const catalogBody = document.getElementById('catalogBody');
+
+    let currentProduct = null;
+
+    async function loadCatalog() {
+      const res = await fetch('/catalog');
+      const items = await res.json();
+      catalogTitle.textContent = `Saved Catalog (${items.length})`;
+      if (items.length === 0) {
+        catalogBody.innerHTML = '<div class="empty">No products saved yet.</div>';
+        return;
+      }
+      catalogBody.innerHTML = `<table class="catalog-table">
+        <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>SEO Title</th><th></th></tr></thead>
+        <tbody>${items.map(p => `<tr>
+          <td><a href="${p.url}" target="_blank" style="color:#38bdf8;text-decoration:none;">${p.title || 'View'}</a></td>
+          <td>${p.category || '-'}</td>
+          <td>${p.price_estimate || p.price || '-'}</td>
+          <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.seo_title || '-'}</td>
+          <td><button class="del-btn" onclick="deleteProduct('${p.id}')">del</button></td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+    }
+
+    async function deleteProduct(id) {
+      await fetch('/catalog/' + id, { method: 'DELETE' });
+      loadCatalog();
+    }
+
+    scrapeBtn.addEventListener('click', async () => {
+      const url = urlInput.value.trim();
+      if (!url) return;
+      scrapeBtn.disabled = true;
+      scrapeBtn.textContent = 'Scraping...';
+      productCard.classList.remove('show');
+      statusEl.textContent = 'Fetching product page...';
+      try {
+        const res = await fetch('/scrape', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || 'Scrape failed');
+        }
+        const data = await res.json();
+        currentProduct = data.product;
+
+        originalTitle.textContent = currentProduct.title;
+        priceBadge.textContent = currentProduct.price_estimate || currentProduct.price || 'N/A';
+
+        imagesRow.innerHTML = currentProduct.images.map(src =>
+          `<img src="${src}" onerror="this.style.display='none'" />`
+        ).join('');
+
+        seoTitle.textContent = currentProduct.seo_title;
+        seoDesc.textContent = currentProduct.seo_description;
+        categoryField.textContent = currentProduct.category || '-';
+        bulletsRow.innerHTML = currentProduct.bullet_points.map(b =>
+          `<span>${b}</span>`
+        ).join('');
+
+        productCard.classList.add('show');
+        statusEl.textContent = 'Product scraped — review and save to catalog';
+      } catch (err) {
+        statusEl.textContent = 'Error: ' + err.message;
+      }
+      scrapeBtn.disabled = false;
+      scrapeBtn.textContent = 'Scrape & Generate';
+    });
+
+    saveBtn.addEventListener('click', async () => {
+      if (!currentProduct) return;
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+      await fetch('/catalog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ product: currentProduct })
+      });
+      saveBtn.textContent = 'Saved!';
+      setTimeout(() => { saveBtn.textContent = 'Save to Catalog'; saveBtn.disabled = false; }, 1500);
+      loadCatalog();
+    });
+
+    skipBtn.addEventListener('click', () => {
+      productCard.classList.remove('show');
+      currentProduct = null;
+      urlInput.value = '';
+      statusEl.textContent = 'Skipped. Paste another URL.';
+    });
+
+    urlInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') scrapeBtn.click(); });
+
+    loadCatalog();
+  </script>
+
+  <div style="text-align:center;padding:1rem;color:#475569;font-size:0.75rem;border-top:1px solid #1e293b;">
+    nexagaze project &mdash; built by Founder Bilal &bull;
+    <a href="mailto:ai@nexagaze.com" style="color:#64748b;">ai@nexagaze.com</a> &bull;
+    <a href="https://wa.me/9203103860653" style="color:#64748b;">03103860653</a>
+  </div>
+</body>
+</html>
